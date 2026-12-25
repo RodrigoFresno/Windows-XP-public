@@ -2096,6 +2096,25 @@ function showLogin(highlight){
  eb.textContent="\u270e Editar nome e foto";
  eb.addEventListener("click",function(){sndClick();openSetup(users[0])});
  list.appendChild(eb);
+ var zb=document.createElement("button");zb.className="editUser";zb.type="button";
+ zb.textContent="Não é você? Começar do zero";
+ var confirmando=false;
+ zb.addEventListener("click",function(){
+   if(!confirmando){
+     confirmando=true;sndError();
+     zb.textContent="Apaga nome, foto e questionário salvos. Toque de novo pra confirmar";
+     setTimeout(function(){confirmando=false;zb.textContent="Não é você? Começar do zero"},5000);
+     return;
+   }
+   sndClick();comecarDoZero();
+ });
+ list.appendChild(zb);
+}
+function comecarDoZero(){
+ users=[];currentUser=null;bootedOnce=false;balloonShown=false;
+ try{localStorage.removeItem(STORE_KEY);localStorage.removeItem("xp_escargot_email")}catch(e){}
+ if(typeof closeAllWins==="function")closeAllWins();
+ openSetup(null);
 }
 function tryLogin(){
  if(!pendingLogin)return;
@@ -5362,7 +5381,8 @@ appMount.users=function(el){
        +'<br>Melhores amigos no MSN: '+esc(perfilDe(currentUser).friends.join(", "))
        +'<br>Seu MSN: '+esc(currentUser.msnEmail||"")+' (senha automática)</div>'
       :'<label>Seu questionario.txt</label><div style="font-size:13px;color:#c00">Ainda não respondido — sem ele o MSN não ganha vida.</div>')
-    +'<div style="margin-top:12px"><button class="xpBtn" id="redoQuest">Responder o questionário</button></div>';
+    +'<div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap"><button class="xpBtn" id="redoQuest">Responder o questionário</button>'
+    +'<button class="xpBtn" id="resetAcct">Apagar minha conta e começar do zero</button></div>';
    panel.querySelectorAll("[data-del]").forEach(function(b){
      b.addEventListener("click",function(){
        users=users.filter(function(u){return String(u.id)!==b.getAttribute("data-del")});saveUsers();render();sndClick();
@@ -5395,6 +5415,16 @@ appMount.users=function(el){
      aplicarUsuarioNoSistema();render();sndLogon();
    });
    panel.querySelector("#redoQuest").addEventListener("click",function(){sndClick();openApp("quest")});
+   var resetBtn=panel.querySelector("#resetAcct"),resetConfirm=false;
+   resetBtn.addEventListener("click",function(){
+     if(!resetConfirm){
+       resetConfirm=true;sndError();
+       resetBtn.textContent="Tem certeza? Apaga nome, foto e questionário. Toque de novo";
+       setTimeout(function(){resetConfirm=false;resetBtn.textContent="Apagar minha conta e começar do zero"},5000);
+       return;
+     }
+     sndClick();comecarDoZero();
+   });
  }
  render();
 };
