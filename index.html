@@ -91,6 +91,18 @@ button{font-family:inherit;cursor:pointer}
 .xpBtn.primary{font-weight:bold}
 .xpBtn:disabled{opacity:.55;cursor:default}
 .setupFoot{display:flex;justify-content:space-between;gap:10px;margin-top:20px;flex-wrap:wrap}
+#setupErr{color:#c00;font-size:13.5px;min-height:18px;margin-top:12px;font-weight:bold;line-height:1.4}
+.setupObrig{font-size:12.5px;color:#44546a;line-height:1.45;margin:10px 0 0}
+/* questionario.txt: cara de Bloco de Notas, campos nas linhas do TXT */
+.questWrap{display:flex;flex-direction:column;height:100%;background:#fff}
+.questTxt{flex:1;overflow:auto;padding:14px 18px 18px;font-family:"Lucida Console",Consolas,monospace;font-size:14.5px;line-height:1.5;color:#111}
+.questTxt .qTit{font-weight:bold}
+.questTxt .qIntro{color:#333;margin:8px 0 4px}
+.questTxt label{display:block;margin-top:11px;font-weight:bold}
+.questTxt input{display:block;width:100%;margin-top:2px;padding:5px 8px;font:inherit;font-size:16px;color:#0b3d91;background:#fffef2;border:none;border-bottom:2px dotted #8a8a7a;border-radius:0;outline:none}
+.questTxt input:focus{background:#fff8d6;border-bottom-color:#245edb}
+.questFoot{padding:12px;background:#ece9d8;border-top:1px solid #aca899;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.questErr{color:#c00;font-size:13px;font-weight:bold;flex:1;min-width:160px;line-height:1.4}
 .presetRow{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .preset{flex:0 0 46px;width:46px;height:46px;border-radius:4px;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.35);padding:0;overflow:hidden;background:#fff}
 .preset img{width:100%;height:100%;object-fit:cover;display:block}
@@ -1520,8 +1532,8 @@ button,a,[role="button"]{touch-action:manipulation;-webkit-tap-highlight-color:t
     </div>
     <div class="setupBody">
       <label for="setupName">Seu nome de usuário</label>
-      <input type="text" id="setupName" maxlength="24" placeholder="Seu nome" autocomplete="off">
-      <label>Sua foto</label>
+      <input type="text" id="setupName" maxlength="24" placeholder="Seu nome (obrigatório)" autocomplete="off">
+      <label>Sua foto (obrigatória — da sua galeria)</label>
       <div class="photoRow">
         <div class="cropBox" id="cropBox"><div class="initial" id="cropInitial">?</div><img id="cropImg" alt="" style="display:none"></div>
         <div class="sliders">
@@ -1532,14 +1544,15 @@ button,a,[role="button"]{touch-action:manipulation;-webkit-tap-highlight-color:t
             <label>Horizontal <input type="range" id="cropX" min="-40" max="40" step="1" value="0"></label>
             <label>Vertical <input type="range" id="cropY" min="-40" max="40" step="1" value="0"></label>
           </div>
-          <label style="margin-top:12px">Ou escolha uma imagem do Windows XP</label>
-          <div class="presetRow" id="presetRow"></div>
+          <p class="setupObrig">Sem foto e sem nome não entra. É essa foto que vai pro login, pro menu Iniciar e pro MSN — o computador inteiro vira seu.</p>
+          <div class="presetRow" id="presetRow" style="display:none"></div>
         </div>
       </div>
       <label for="setupPass">Senha (opcional)</label>
       <input type="password" id="setupPass" maxlength="32" placeholder="Deixe em branco para entrar direto" autocomplete="new-password">
+      <div id="setupErr" role="alert"></div>
       <div class="setupFoot">
-        <button class="xpBtn" id="setupSkip" type="button">Usar conta Convidado</button>
+        <button class="xpBtn" id="setupSkip" type="button" style="display:none">Cancelar</button>
         <button class="xpBtn primary" id="setupDone" type="button">Criar conta e continuar →</button>
       </div>
     </div>
@@ -1737,6 +1750,69 @@ var STORE_KEY="xp-boot-experience-users-v1";
 function saveUsers(){try{localStorage.setItem(STORE_KEY,JSON.stringify(users))}catch(e){}}
 function loadUsers(){try{var raw=localStorage.getItem(STORE_KEY);if(raw){var arr=JSON.parse(raw);if(arr&&arr.length)users=arr}}catch(e){}}
 loadUsers();bootedOnce=users.length>0;
+/* ---------- perfil do questionario.txt ----------
+   As respostas do TXT viram o perfil da pessoa e alimentam o
+   sistema inteiro: nome/foto no Iniciar e nos Documentos, e-mail
+   fictício + senha automática no MSN e os 3 melhores amigos como
+   contatos que conversam usando nome, idade e cor favorita. */
+function slugNome(n){return String(n||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,".").replace(/^\.+|\.+$/g,"")||"usuario"}
+function primeiroNome(n){return String(n||"").trim().split(/\s+/)[0]||"Você"}
+function perfilDe(u){return (u&&u.profile)||null}
+function perfilCompleto(u){var pf=perfilDe(u);return !!(u&&u.name&&u.avatar&&pf&&pf.fullName&&pf.color&&pf.age&&pf.friends&&pf.friends.length===3&&pf.friends.every(function(f){return String(f||"").trim()}))}
+function garantirMsn(u){
+ if(!u)return;
+ var pf=perfilDe(u);
+ if(!u.msnEmail||u.msnEmailAuto){
+   u.msnEmail=slugNome((pf&&pf.fullName)||u.name)+"@hotmail.com";
+   u.msnEmailAuto=true;
+ }
+ if(!u.msnPass)u.msnPass="msn2005";
+}
+function textoQuestionario(u){
+ var pf=perfilDe(u)||{};
+ var fr=pf.friends||["","",""];
+ return "questionario.txt\n\n"
+  +"QUESTIONÁRIO DO ASSISTENTE\n"
+  +"Responda tudo e toque em Enviar — é com isso que\n"
+  +"o computador vira seu e o MSN ganha vida.\n\n"
+  +"Nome completo: "+(pf.fullName||"")+"\n"
+  +"Cor favorita: "+(pf.color||"")+"\n"
+  +"Idade: "+(pf.age||"")+"\n"
+  +"Melhor amigo(a) 1: "+(fr[0]||"")+"\n"
+  +"Melhor amigo(a) 2: "+(fr[1]||"")+"\n"
+  +"Melhor amigo(a) 3: "+(fr[2]||"")+"\n";
+}
+function aplicarUsuarioNoSistema(){
+ var u=currentUser;if(!u)return;
+ garantirMsn(u);
+ var pf=perfilDe(u),first=primeiroNome((pf&&pf.fullName)||u.name);
+ document.title="Windows XP de "+first;
+ if(typeof DESKTOP_ICONS!=="undefined"){
+   DESKTOP_ICONS.forEach(function(it){if(it[0]==="txt"){it[1]="questionario.txt";it[2]="quest"}});
+ }
+ if(typeof FS!=="undefined"&&typeof FILES!=="undefined"){
+   FS.docs.addr="Documentos de "+first;
+   if(!FS.docs.items.some(function(it){return it.file==="questionario"}))
+     FS.docs.items.splice(2,0,{name:"questionario.txt",icon:"note",file:"questionario"});
+   FILES.questionario=textoQuestionario(u);
+   FILES.welcome="Bem-vindo ao seu Windows XP, "+first+"!\n\n"
+    +(perfilCompleto(u)
+      ?"Nome completo: "+pf.fullName+"\nIdade: "+pf.age+" anos\nCor favorita: "+pf.color+"\nMelhores amigos: "+pf.friends.join(", ")+"\n\nSeus amigos já estão no MSN te esperando.\n"
+      :"Responda o questionario.txt que o assistente\njogou na sua tela — é ele que faz o MSN\nconversar com você.\n")
+    +"\nExplore o menu Iniciar, desenhe no Paint,\njogue Campo Minado e personalize sua conta\nno Painel de Controle > Contas de Usuário.";
+   FS.pics.items=FS.pics.items.filter(function(it){return it.name!=="minha-foto.jpg"});
+   if(u.avatar)FS.pics.items.unshift({name:"minha-foto.jpg",icon:"jpg",img:u.avatar});
+ }
+ if(typeof renderStartMenu==="function")renderStartMenu();
+}
+function jogarQuestionario(){
+ if(!currentUser||perfilCompleto(currentUser))return;
+ openApp("quest");
+ setTimeout(function(){
+   if(typeof asstSpeak==="function"&&typeof asstS!=="undefined"&&asstS.visible)
+     asstSpeak("Oi, "+primeiroNome(currentUser.name)+"! Joguei um questionario.txt na sua tela. Responde tudinho e toca em Enviar — é com ele que eu monto seu MSN com seus 3 melhores amigos.",null,"tip");
+ },3400);
+}
 var pendingPhoto=null,pendingPreset=0,photoImg=null;
 var trashItems=[{name:"rascunho-antigo.txt",icon:"txt"},{name:"foto-borrada.jpg",icon:"jpg"}];
 
@@ -1894,7 +1970,7 @@ async function powerOn(){
  await runXpBoot();
  show("blackout");await sleep(260);
  var hdd2=$("#ledHdd");if(hdd2)hdd2.classList.remove("blink");
- if(!bootedOnce||users.length===0){openSetup(null);setTimeout(function(){$("#setupName").focus()},350);}
+ if(users.length===0){openSetup(null);setTimeout(function(){$("#setupName").focus()},350);}else if(users.length===1&&(!users[0].avatar||!users[0].name)){openSetup(users[0]);}
  else showLogin();
  powerBusy=false;
 }
@@ -1918,7 +1994,7 @@ USER_PICS.forEach(function(pic,i){
 function updateInitial(){
  var n=$("#setupName").value.trim();
  $("#cropInitial").textContent=n?n.charAt(0).toUpperCase():"?";
- $("#cropInitial").style.display="none";
+ $("#cropInitial").style.display=(photoImg||pendingPhoto==="keep")?"none":"flex";
 }
 $("#setupName").addEventListener("input",updateInitial);
 $("#pickPhoto").addEventListener("click",function(){$("#photoFile").click()});
@@ -1958,36 +2034,39 @@ function openSetup(u){
  editTarget=u||null;pendingPhoto=null;photoImg=null;
  $("#setupTitle").textContent=u?"Editar sua conta":"Bem-vindo ao Windows XP";
  $("#setupSub").textContent=u
-   ?"Mude seu nome e sua foto. Fica salvo para as próximas vezes que você ligar."
-   :"Vamos criar a sua conta. É rapidinho — seu nome e sua foto vão aparecer no login e no menu Iniciar. Fica salvo para as próximas vezes que você ligar.";
+   ?"Mude seu nome e sua foto. Sem foto da galeria e sem nome não entra — fica salvo para as próximas vezes que você ligar."
+   :"Para entrar, coloque uma foto sua da galeria e o seu nome. Sem os dois não entra: o computador inteiro vai virar seu, com sua foto no login, no Iniciar e no MSN.";
  $("#setupName").value=u?u.name:"";
  $("#setupPass").value=u?(u.pass||""):"";
  pendingPreset=u?(u.preset||0):1;
  $$(".preset").forEach(function(p,j){p.classList.toggle("sel",j===pendingPreset)});
  var ci=$("#cropImg");ci.style.transform="";
  if(u&&u.avatar){ci.src=u.avatar;ci.style.display="block";pendingPhoto="keep"}
- else{ci.src=USER_PICS[pendingPreset].src;ci.style.display="block";pendingPhoto="preset"}
+ else{ci.removeAttribute("src");ci.style.display="none";pendingPhoto=null}
  $("#cropControls").style.display="none";
- $("#setupDone").textContent=u?"Salvar e voltar \u2192":"Criar conta e continuar \u2192";
- $("#setupSkip").textContent=u?"Cancelar":"Usar conta Convidado";
+ $("#setupDone").textContent=u?"Salvar e entrar \u2192":"Criar conta e entrar \u2192";
+ $("#setupSkip").textContent="Cancelar";
+ $("#setupSkip").style.display=u?"":"none";
+ $("#setupErr").textContent="";
  updateInitial();show("setup");
 }
 $("#setupDone").addEventListener("click",function(){
  var name=$("#setupName").value.trim();
- if(!name){sndError();$("#setupName").focus();$("#setupName").placeholder="Digite um nome para continuar";return}
+ if(!name){sndError();$("#setupErr").textContent="Falta o seu nome — sem nome não entra.";$("#setupName").focus();return}
  var avatar=photoImg?cropToAvatar():(pendingPhoto==="keep"&&editTarget?editTarget.avatar:null);
+ if(!avatar){sndError();$("#setupErr").textContent="Falta a sua foto — toque em \u201cEscolher foto da galeria\u201d. Sem foto não entra.";$("#pickPhoto").focus();return}
+ $("#setupErr").textContent="";
  if(editTarget){
    editTarget.name=name;editTarget.avatar=avatar;editTarget.preset=pendingPreset;editTarget.pass=$("#setupPass").value;
-   saveUsers();bootedOnce=true;showLogin(editTarget);
+   garantirMsn(editTarget);saveUsers();bootedOnce=true;showLogin(editTarget);
  }else{
    var u=createUser(name,avatar,pendingPreset,$("#setupPass").value);
-   bootedOnce=true;showLogin(u);
+   garantirMsn(u);saveUsers();bootedOnce=true;showLogin(u);
  }
 });
 $("#setupSkip").addEventListener("click",function(){
- if(editTarget){showLogin(editTarget);return}
- var u=users.filter(function(x){return x.name==="Convidado"})[0]||createUser("Convidado",null,0,"");
- bootedOnce=true;showLogin(u);
+ if(editTarget&&editTarget.avatar&&editTarget.name){showLogin(editTarget);return}
+ sndError();$("#setupErr").textContent="Sem foto da galeria e sem nome não entra.";
 });
 
 /* ---------- login / welcome ---------- */
@@ -1997,9 +2076,10 @@ function showLogin(highlight){
  var list=$("#userList");list.innerHTML="";
  users.forEach(function(u){
    var b=document.createElement("button");b.className="userTile";
-   b.innerHTML=avatarHTML(u,58)+'<span><span class="nm">'+esc(u.name)+'</span><div class="hint">'+(u.pass?"Protegido por senha":"Local User")+'</div></span>';
+   b.innerHTML=avatarHTML(u,58)+'<span><span class="nm">'+esc(u.name||"Sem nome")+'</span><div class="hint">'+((!u.avatar||!u.name)?"Falta foto e nome — toque para completar":(u.pass?"Protegido por senha":"Local User"))+'</div></span>';
    b.addEventListener("click",function(){
      sndClick();
+     if(!u.avatar||!u.name){openSetup(u);return}
      if(u.pass){pendingLogin=u;$("#passBox").classList.add("on");$("#loginPass").value="";$("#loginPass").focus();}
      else enterDesktop(u);
    });
@@ -2019,14 +2099,25 @@ $("#loginGo").addEventListener("click",tryLogin);
 $("#loginPass").addEventListener("keydown",function(e){if(e.key==="Enter")tryLogin()});
 $("#loginOff").addEventListener("click",function(){shutdown(false)});
 async function enterDesktop(u){
- currentUser=u;
+ if(!u.avatar||!u.name){openSetup(u);return}
+ currentUser=u;garantirMsn(u);saveUsers();
  $("#welcomeWho").innerHTML=avatarHTML(u,60)+"<div>"+esc(u.name)+"</div>";
  show("welcome");sndStartup();
  await sleep(1900);
+ aplicarUsuarioNoSistema();
  buildDesktop();show("desktop");
  /* o Assistente do Office entra em cena depois do login */
  setTimeout(function(){if(typeof asstEnter==="function")asstEnter()},2600);
- if(!balloonShown){balloonShown=true;setTimeout(function(){
+ if(!perfilCompleto(u)){
+   /* entrou: o assistente joga o questionario.txt na tela */
+   setTimeout(jogarQuestionario,1100);
+ }else{
+   setTimeout(function(){
+     if(typeof asstSpeak==="function"&&typeof asstS!=="undefined"&&asstS.visible&&asstS.mode!=="menu")
+       asstSpeak("Oi de novo, "+primeiroNome(perfilDe(u).fullName)+"! Seus amigos "+perfilDe(u).friends.join(", ")+" estão no MSN. Sua cor favorita continua sendo "+perfilDe(u).color+"?",null,"tip");
+   },3600);
+ }
+ if(!balloonShown&&perfilCompleto(u)){balloonShown=true;setTimeout(function(){
    showBalloon('<b><img data-asset-src="assets/xp/shield.png" alt="" style="width:22px;height:22px"> Seu computador pode estar em risco</b>'
      +'Nenhum antivírus foi detectado neste computador. Clique neste balão para corrigir o problema.',
      function(){openApp("security")});
@@ -2148,8 +2239,8 @@ $("#desktop").addEventListener("click",function(e){
 
 /* ---------- windows ---------- */
 var winSeq=0,zTop=10,openWins={};
-var APP_TITLES={computer:"Meu Computador",docs:"Meus Documentos",pics:"Minhas Imagens",music:"Minhas Músicas",ie:"Internet Explorer",trash:"Lixeira",paint:"sem título - Paint",note:"Bloco de Notas",calc:"Calculadora",mine:"Campo Minado",gear:"Painel de Controle",users:"Contas de Usuário",taskmgr:"Gerenciador de Tarefas do Windows",security:"Central de Segurança do Windows",run:"Executar",help:"Ajuda e Suporte",about:"Sobre este projeto",display:"Propriedades de Vídeo",sound:"Sons e dispositivos de áudio",winamp:"Winamp",wmp:"Media Player",youtube:"YouTube",spotify:"Spotify",dialer:"Conectar-se a iG",msn:"Windows Live Messenger",flash:"Flash Player",viewer:"Visualizador de Imagens",limewire:"LimeWire 4.18.8"};
-var APP_ICONS={computer:"computer",docs:"docs",pics:"pics",music:"music",ie:"ie",trash:"trash",paint:"paint",note:"note",calc:"calc",mine:"mine",gear:"gear",users:"user",taskmgr:"taskmgr",security:"shield",run:"run",help:"help",about:"help",display:"display",sound:"sound",winamp:"winamp",wmp:"wmp",youtube:"youtube",spotify:"spotify",dialer:"ie",msn:"msn",flash:"flash",viewer:"pics",limewire:"limewire"};
+var APP_TITLES={computer:"Meu Computador",docs:"Meus Documentos",pics:"Minhas Imagens",music:"Minhas Músicas",ie:"Internet Explorer",trash:"Lixeira",paint:"sem título - Paint",note:"Bloco de Notas",calc:"Calculadora",mine:"Campo Minado",gear:"Painel de Controle",users:"Contas de Usuário",taskmgr:"Gerenciador de Tarefas do Windows",security:"Central de Segurança do Windows",run:"Executar",quest:"questionario.txt - Bloco de Notas",help:"Ajuda e Suporte",about:"Sobre este projeto",display:"Propriedades de Vídeo",sound:"Sons e dispositivos de áudio",winamp:"Winamp",wmp:"Media Player",youtube:"YouTube",spotify:"Spotify",dialer:"Conectar-se a iG",msn:"Windows Live Messenger",flash:"Flash Player",viewer:"Visualizador de Imagens",limewire:"LimeWire 4.18.8"};
+var APP_ICONS={computer:"computer",docs:"docs",pics:"pics",music:"music",ie:"ie",trash:"trash",paint:"paint",note:"note",calc:"calc",mine:"mine",gear:"gear",users:"user",taskmgr:"taskmgr",security:"shield",run:"run",quest:"note",help:"help",about:"help",display:"display",sound:"sound",winamp:"winamp",wmp:"wmp",youtube:"youtube",spotify:"spotify",dialer:"ie",msn:"msn",flash:"flash",viewer:"pics",limewire:"limewire"};
 
 function openApp(id,arg){
  if(id==="assistant"){if(typeof asstSummon==="function")asstSummon();return}
@@ -2173,6 +2264,7 @@ function openApp(id,arg){
  if(id==="youtube"){W=Math.min(680,window.innerWidth-10);H=Math.min(760,window.innerHeight-52)}
  if(id==="spotify"){W=Math.min(560,window.innerWidth-10);H=Math.min(760,window.innerHeight-52)}
  if(id==="msn"){W=Math.min(408,window.innerWidth-8);H=Math.min(760,window.innerHeight-48)}
+ if(id==="quest"){W=Math.min(540,window.innerWidth-10);H=Math.min(680,window.innerHeight-52)}
  if(id==="limewire"){W=Math.min(big?760:640,window.innerWidth-10);H=Math.min(big?640:780,window.innerHeight-52)}
  if(id==="flash"){W=Math.min(big?940:680,window.innerWidth-10);H=Math.min(big?820:760,window.innerHeight-52)}
  if(id==="ie"){W=Math.min(big?1020:760,window.innerWidth-8);H=Math.min(big?860:820,window.innerHeight-48)}
@@ -2228,6 +2320,14 @@ function focusWin(id){
 }
 function closeWin(id){
  if(!openWins[id])return;
+ /* questionário sem responder não fecha: o assistente segura */
+ if(id==="quest"&&!window.__xpForceClose&&currentUser&&!perfilCompleto(currentUser)){
+   sndError();
+   if(typeof asstSpeak==="function"&&typeof asstS!=="undefined"&&asstS.visible)
+     asstSpeak("Calma! Responde o questionario.txt primeiro e toca em Enviar — sem ele eu não consigo montar seu MSN.",null,"tip");
+   else showBalloon("<b>questionario.txt</b>Responda o questionário e toque em Enviar — é ele que alimenta o MSN.",null,5200);
+   return;
+ }
  /* fechar o discador no meio da discagem cancela e para o modem;
     já conectado, fechar a janela mantém a conexão (ícone na bandeja) */
  if(id==="dialer"&&typeof net!=="undefined"&&net.dialing)dialDisconnect();
@@ -2567,6 +2667,20 @@ function appBody(id,arg){
      +'<input type="file" class="mpFile" accept="image/*" hidden>'
      +'<input type="color" class="mpColorIn" hidden>'
      +'<div class="mpDlg" hidden></div></div>';
+  case "quest":{
+    var pfq=perfilDe(currentUser)||{},frq=pfq.friends||["","",""];
+    return '<div class="questWrap"><div class="menubar"><span>Arquivo</span><span>Editar</span><span>Formatar</span><span>Exibir</span><span>Ajuda</span></div>'
+     +'<div class="questTxt"><div class="qTit">questionario.txt</div>'
+     +'<div class="qIntro">QUESTIONÁRIO DO ASSISTENTE<br>Responda tudo e toque em <b>Enviar questionário</b> — é com isso que o computador vira seu e o MSN ganha vida, com seus 3 melhores amigos conversando com você.</div>'
+     +'<label>Nome completo:<input id="qFull" type="text" maxlength="60" autocomplete="name" placeholder="seu nome completo" value="'+esc(pfq.fullName||"")+'"></label>'
+     +'<label>Cor favorita:<input id="qColor" type="text" maxlength="30" placeholder="sua cor favorita" value="'+esc(pfq.color||"")+'"></label>'
+     +'<label>Idade:<input id="qAge" type="text" inputmode="numeric" maxlength="3" placeholder="sua idade" value="'+esc(pfq.age||"")+'"></label>'
+     +'<label>Melhor amigo(a) 1:<input id="qF1" type="text" maxlength="40" placeholder="nome do(a) melhor amigo(a)" value="'+esc(frq[0]||"")+'"></label>'
+     +'<label>Melhor amigo(a) 2:<input id="qF2" type="text" maxlength="40" placeholder="nome do(a) segundo(a) melhor amigo(a)" value="'+esc(frq[1]||"")+'"></label>'
+     +'<label>Melhor amigo(a) 3:<input id="qF3" type="text" maxlength="40" placeholder="nome do(a) terceiro(a) melhor amigo(a)" value="'+esc(frq[2]||"")+'"></label>'
+     +'</div><div class="questFoot"><span class="questErr" id="qErr" role="alert"></span>'
+     +'<button class="xpBtn primary" id="qSend" type="button">Enviar questionário \u2192</button></div></div>';
+  }
   case "note":
     return '<div style="display:flex;flex-direction:column;height:100%"><div class="menubar"><span>Arquivo</span><span>Editar</span><span>Formatar</span><span>Exibir</span><span>Ajuda</span></div>'
      +'<textarea class="notepad" id="noteText" placeholder="Digite aqui...">'+esc(arg||FILES.welcome)+'</textarea></div>';
@@ -2617,11 +2731,11 @@ function appBody(id,arg){
     return '<div class="aboutBody"><h3 style="margin-top:0">Ajuda e Suporte</h3><ul>'
      +'<li><b>Ligar:</b> toque no botão Power do gabinete bege.</li>'
      +'<li><b>Boot:</b> BIOS Phoenix AwardBIOS com Energy Star (aperte DEL para o SETUP), depois a tela de carregamento do XP.</li>'
-     +'<li><b>Conta:</b> crie seu usuário com nome e foto; troque depois em Painel de Controle → Contas de Usuário.</li>'
+     +'<li><b>Conta:</b> para entrar é obrigatório colocar uma foto sua da galeria e o seu nome. Depois o assistente joga o <b>questionario.txt</b> na tela (nome completo, cor favorita, idade e os 3 melhores amigos) — é ele que faz o computador virar seu e o MSN conversar com você.</li>'
      +'<li><b>Um toque só:</b> no celular nada pede clique duplo — ícone, play, Discar e arquivo abrem com um toque.</li>'
      +'<li><b>Media Player:</b> o Ciano (2006) fica em Meus Documentos → Minhas Músicas → Fresno — toque numa faixa da pasta ou da lista do player que toca.</li>'
      +'<li><b>Internet de verdade:</b> depois de discar no iG, o Internet Explorer abre snapshots reais do passado (Wayback Machine) — página inicial MSN 2004, favoritos Trama Virtual, My Chemical Romance e Orkut. Digite site + ano, tipo <b>uol.com.br 2002</b>.</li>'
-     +'<li><b>Windows Live Messenger:</b> abre igual ao de 2010 — tela de login, bonequinho girando ao entrar, lista de contatos, conversa, emoticons e chamar atenção tremendo a janela. É de mentirinha; o MSN de verdade (MSN Web/Escargot) abre em nova aba pelo link no rodapé. Seu e-mail @escargot.chat fica salvo.</li>'
+     +'<li><b>Windows Live Messenger:</b> abre igual ao de 2010 — tela de login, bonequinho girando ao entrar, lista de contatos, conversa, emoticons e chamar atenção tremendo a janela. Seu e-mail fictício e a senha já vêm preenchidos automaticamente (pode trocar pelo seu e-mail se quiser) e seus 3 melhores amigos do questionário são os contatos que conversam com você. O MSN de verdade (MSN Web/Escargot) abre em nova aba pelo link no rodapé.</li>'
      +'<li><b>Flash Player:</b> escolha um arquivo .swf do aparelho (Trama Virtual/Fresno, My Chemical Romance…) e ele roda embutido via emulador Ruffle.</li>'
      +'<li><b>YouTube e Spotify:</b> cole o link do vídeo/música/playlist/álbum nos apps deles que toca dentro do XP e fica salvo. No Spotify, entre com sua conta Premium para ouvir a música inteira (sem login é só prévia de 30 segundos).</li>'
      +'<li><b>Janelas:</b> arraste pela barra de título, redimensione pelo canto inferior direito, minimize/maximize/fechar nos botões.</li>'
@@ -5237,8 +5351,13 @@ appMount.users=function(el){
     +'<label>Senha (em branco = sem senha)</label><input type="password" id="editPass" maxlength="32" value="'+esc(currentUser?currentUser.pass:"")+'">'
     +'<div style="margin-top:16px"><button class="xpBtn primary" id="saveAcct">Salvar alterações</button></div>'
     +'<hr style="margin:22px 0;border:none;border-top:1px solid #ddd">'
-    +'<label>Criar nova conta</label><input type="text" id="newName" maxlength="24" placeholder="Nome do novo usuário">'
-    +'<div style="margin-top:12px"><button class="xpBtn" id="createAcct">Criar conta</button></div>';
+    +(perfilCompleto(currentUser)
+      ?'<label>Seu questionario.txt</label><div style="font-size:13px;line-height:1.6;color:#333">'
+       +esc(perfilDe(currentUser).fullName)+' · '+esc(perfilDe(currentUser).age)+' anos · cor favorita: '+esc(perfilDe(currentUser).color)
+       +'<br>Melhores amigos no MSN: '+esc(perfilDe(currentUser).friends.join(", "))
+       +'<br>Seu MSN: '+esc(currentUser.msnEmail||"")+' (senha automática)</div>'
+      :'<label>Seu questionario.txt</label><div style="font-size:13px;color:#c00">Ainda não respondido — sem ele o MSN não ganha vida.</div>')
+    +'<div style="margin-top:12px"><button class="xpBtn" id="redoQuest">Responder o questionário</button></div>';
    panel.querySelectorAll("[data-del]").forEach(function(b){
      b.addEventListener("click",function(){
        users=users.filter(function(u){return String(u.id)!==b.getAttribute("data-del")});saveUsers();render();sndClick();
@@ -5258,7 +5377,7 @@ appMount.users=function(el){
        var S=256,c=document.createElement("canvas");c.width=S;c.height=S;
        var ctx=c.getContext("2d"),scale=Math.max(S/img.naturalWidth,S/img.naturalHeight);
        ctx.drawImage(img,(S-img.naturalWidth*scale)/2,(S-img.naturalHeight*scale)/2,img.naturalWidth*scale,img.naturalHeight*scale);
-       currentUser.avatar=c.toDataURL("image/jpeg",.88);saveUsers();
+       currentUser.avatar=c.toDataURL("image/jpeg",.88);saveUsers();aplicarUsuarioNoSistema();
        panel.querySelector("#editPhotoMsg").textContent="✓ Foto atualizada";
        renderStartMenu();render();
      };
@@ -5268,15 +5387,50 @@ appMount.users=function(el){
      var n=panel.querySelector("#editName").value.trim();
      if(!n){sndError();return}
      currentUser.name=n;currentUser.pass=panel.querySelector("#editPass").value;saveUsers();
-     renderStartMenu();render();sndLogon();
+     aplicarUsuarioNoSistema();render();sndLogon();
    });
-   panel.querySelector("#createAcct").addEventListener("click",function(){
-     var n=panel.querySelector("#newName").value.trim();
-     if(!n){sndError();panel.querySelector("#newName").focus();return}
-     createUser(n,null,users.length%USER_PICS.length,"");render();sndClick();
-   });
+   panel.querySelector("#redoQuest").addEventListener("click",function(){sndClick();openApp("quest")});
  }
  render();
+};
+
+appMount.quest=function(el){
+ var ids=["qFull","qColor","qAge","qF1","qF2","qF3"];
+ function val(id){return el.querySelector("#"+id).value.trim()}
+ function enviar(){
+   var full=val("qFull"),color=val("qColor"),age=val("qAge");
+   var friends=[val("qF1"),val("qF2"),val("qF3")];
+   var err=el.querySelector("#qErr");
+   function falta(msg,id){err.textContent=msg;sndError();el.querySelector("#"+id).focus()}
+   if(full.split(/\s+/).length<2)return falta("Coloca seu nome completo, com sobrenome.","qFull");
+   if(!color)return falta("Falta sua cor favorita.","qColor");
+   if(!/^\d{1,3}$/.test(age)||+age<1||+age>120)return falta("Coloca sua idade, só o número.","qAge");
+   for(var i=0;i<3;i++)if(!friends[i])return falta("Falta o nome do(a) melhor amigo(a) "+(i+1)+".","qF"+(i+1));
+   var norm=friends.map(function(f){return slugNome(f)});
+   if(new Set(norm).size<3)return falta("São 3 melhores amigos diferentes, tá?","qF3");
+   err.textContent="";
+   /* o TXT alimenta o sistema na hora do envio */
+   currentUser.profile={fullName:full,color:color,age:age,friends:friends};
+   garantirMsn(currentUser);saveUsers();
+   aplicarUsuarioNoSistema();
+   sndLogon();
+   if(openWins.msn)closeWin("msn");
+   closeWin("quest");
+   setTimeout(function(){
+     if(typeof asstSpeak==="function"&&typeof asstS!=="undefined"&&asstS.visible)
+       asstSpeak("Pronto, "+primeiroNome(full)+"! Guardei seu questionario.txt nos seus Documentos e montei seu MSN: "+friends.join(", ")+" já estão lá te esperando.",null,"tip");
+   },500);
+   setTimeout(function(){openApp("msn")},900);
+ }
+ el.querySelector("#qSend").addEventListener("click",enviar);
+ ids.forEach(function(id,i){
+   el.querySelector("#"+id).addEventListener("keydown",function(e){
+     if(e.key!=="Enter")return;
+     e.preventDefault();
+     if(i<ids.length-1)el.querySelector("#"+ids[i+1]).focus();else enviar();
+   });
+ });
+ setTimeout(function(){var f=el.querySelector("#qFull");if(f&&!f.value)f.focus()},350);
 };
 
 /* ---------- Windows Live Messenger 2010 (recriação) ----------
@@ -5317,19 +5471,33 @@ function wlmRich(text){
 }
 appMount.msn=function(el){
  var root=el.querySelector("#wlmRoot");
- var savedEmail="";
- try{savedEmail=localStorage.getItem("xp_escargot_email")||""}catch(e){}
- var myName=(currentUser&&currentUser.name)||"Usuário";
+ garantirMsn(currentUser);
+ var prof=perfilDe(currentUser),temPerfil=perfilCompleto(currentUser);
+ var myName=(temPerfil?prof.fullName:(currentUser&&currentUser.name))||"Usuário";
+ var myFirst=primeiroNome(myName);
  var myPic=(currentUser&&currentUser.avatar)||
    (USER_PICS[(currentUser&&currentUser.preset)||0]||USER_PICS[0]).src;
+ var savedEmail=(currentUser&&currentUser.msnEmail)||"";
  var STATUS={online:"Disponível",busy:"Ocupado",away:"Ausente",off:"Offline"};
- var contacts=[
+ /* os 3 melhores amigos do questionario.txt viram os contatos
+    favoritos e conversam a partir do perfil (nome, idade, cor) */
+ var friendPics=["assets/user/butterfly.png","assets/user/cat.png","assets/user/beach.png"];
+ var friendMsgs=temPerfil?[
+   "oiii "+myFirst+"!! entra logo :D",
+   "sua cor favorita ainda é "+prof.color+"? kkkk",
+   myFirst+", "+prof.age+" anos e ainda no MSN igual 2005"
+ ]:["responde o questionario.txt pra eu aparecer aqui","oiii","entra logo :D"];
+ var friendContacts=temPerfil?prof.friends.map(function(fname,i){
+   return {id:"amigo"+i,name:fname,friend:i,fav:1,status:i===2?"away":"online",
+     pic:ASSET_MAP[friendPics[i]],msg:friendMsgs[i],replies:[]};
+ }):[
   {id:"amiga",name:"Amiga",fav:1,status:"online",pic:ASSET_MAP["assets/user/butterfly.png"],
-   msg:"não me chama de amor no MSN kkkk",
-   replies:["oi amor","tá no XP de novo? kkkk","me chama atenção mais uma vez pra tu ver","saudades de quando era só MSN e Orkut","(L)"]},
+   msg:"responde o questionario.txt pra eu virar sua amiga de verdade",
+   replies:["oiii","responde o questionario.txt que o assistente jogou na tela :)"]},
   {id:"amigo",name:"Amigo",fav:1,status:"online",pic:ASSET_MAP["assets/user/cat.png"],
-   msg:"oi papai!!",
-   replies:["oi papai!! :)","quero desenhar no Paint",":D :D :D","te amo (L)"]},
+   msg:"oi!!",
+   replies:["oi!! :)","quero desenhar no Paint",":D :D :D"]}];
+ var contacts=friendContacts.concat([
   {id:"ana",name:"Ana Paula",status:"online",pic:ASSET_MAP["assets/user/beach.png"],
    msg:"orkut fora do ar de novo...",
    replies:["oiii","viu meu depoimento?","manda um scrap depois"]},
@@ -5345,7 +5513,7 @@ appMount.msn=function(el){
   {id:"pedro",name:"Pedro",status:"off",pic:ASSET_MAP["assets/user/dog.png"],
    msg:"apareço no fim de semana",
    replies:["..."]}
- ];
+ ]);
  var replyIx={},chatWith=null,signTimer=null,toastTimer=null;
  root.className="wlm";
  root.innerHTML=
@@ -5357,8 +5525,8 @@ appMount.msn=function(el){
  +'<div class="wlmSignRow">'
  +'<div class="wlmPicFrame" id="wlmPicFrame"><img src="'+esc(myPic)+'" alt="Sua foto de exibição"></div>'
  +'<div class="wlmSignForm">'
- +'<input id="wlmEmail" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="example555@hotmail.com" aria-label="Endereço de email" value="'+esc(savedEmail)+'">'
- +'<input id="wlmPass" type="password" autocomplete="off" placeholder="Senha" aria-label="Senha" value="messenger">'
+ +'<input id="wlmEmail" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="coloque seu e-mail ou um e-mail fictício" aria-label="Endereço de email" value="'+esc(savedEmail)+'">'
+ +'<input id="wlmPass" type="password" autocomplete="off" placeholder="Senha (automática)" aria-label="Senha" value="'+esc((currentUser&&currentUser.msnPass)||"msn2005")+'">'
  +'<a class="wlmCant" href="https://escargot.chat/" target="_blank" rel="noopener">Não consegue entrar?</a>'
  +'<div class="wlmSignAs"><span>Entrar como:</span><span class="wlmSq" id="wlmDot"></span>'
  +'<select id="wlmStatus" aria-label="Entrar como">'
@@ -5369,7 +5537,7 @@ appMount.msn=function(el){
  +'<label><input type="checkbox"> Entrar automaticamente</label></div>'
  +'<div class="wlmSignBtns"><button class="wlmEnter" id="wlmEnter">Entrar</button>'
  +'<button class="wlmCancelBtn" id="wlmLoginCancel">Cancelar</button></div>'
- +'<div class="wlmHint" id="wlmHint"></div>'
+ +'<div class="wlmHint" id="wlmHint" style="color:#44546a">Coloque seu e-mail ou use o e-mail fictício que já veio preenchido. A senha é automática — é só tocar em Entrar.</div>'
  +'<p class="wlmSignup">Não tem um Windows Live ID? <a href="https://escargot.chat/" target="_blank" rel="noopener">Inscreva-se</a></p>'
  +'</div></div></div>'
  +'<div class="wlmFoot"><span class="wlmFootLinks">Declaração de privacidade&nbsp;&nbsp;Termos de uso&nbsp;&nbsp;Opções</span>'
@@ -5389,7 +5557,7 @@ appMount.msn=function(el){
  +'<span class="wlmDot" id="wlmMyDot"></span><select id="wlmMyStatus" aria-label="Meu status">'
  +'<option value="online">Disponível</option><option value="busy">Ocupado</option>'
  +'<option value="away">Ausente</option><option value="off">Aparecer offline</option></select></div>'
- +'<input class="wlmPersonal" id="wlmPersonal" maxlength="80" placeholder="Compartilhe uma mensagem pessoal" value="ouvindo Fresno — Ciano (2006) ♪">'
+ +'<input class="wlmPersonal" id="wlmPersonal" maxlength="80" placeholder="Compartilhe uma mensagem pessoal" value="'+esc(temPerfil?("♪ "+myFirst+" · "+prof.age+" anos · cor favorita: "+prof.color):"ouvindo Fresno — Ciano (2006) ♪")+'">'
  +'</div></div>'
  +'<div class="wlmTools">'
  +'<button id="wlmAdd"><span class="ic">＋</span>Adicionar</button>'
@@ -5438,10 +5606,17 @@ appMount.msn=function(el){
  /* ----- entrar: bonequinho rodando ----- */
  function signIn(){
    var email=$("#wlmEmail").value.trim(),hint=$("#wlmHint");
-   if(!email||email.indexOf("@")<1){hint.textContent="Digite seu endereço de email (@escargot.chat).";
-     $("#wlmEmail").focus();sndError();return}
-   if(!$("#wlmPass").value){hint.textContent="Digite sua senha.";$("#wlmPass").focus();sndError();return}
-   hint.textContent="";
+   /* não conseguiu colocar nada? entra com o fictício automático */
+   if(!email){email=(currentUser&&currentUser.msnEmail)||(slugNome(myName)+"@hotmail.com");$("#wlmEmail").value=email}
+   else if(email.indexOf("@")<1){email=slugNome(email)+"@hotmail.com";$("#wlmEmail").value=email}
+   if(!$("#wlmPass").value)$("#wlmPass").value=(currentUser&&currentUser.msnPass)||"msn2005";
+   hint.style.color="#44546a";
+   hint.textContent="Entrando como "+email+" — senha automática.";
+   if(currentUser){
+     currentUser.msnEmail=email;
+     currentUser.msnEmailAuto=(email===slugNome(myName)+"@hotmail.com");
+     saveUsers();
+   }
    if($("#wlmRemember").checked){try{localStorage.setItem("xp_escargot_email",email)}catch(e){}}
    myStatus.value=statusSel.value;$("#wlmMyDot").className=dotClass(statusSel.value);
    $("#wlmSigningAs").textContent="Entrando como "+email;
@@ -5461,13 +5636,19 @@ appMount.msn=function(el){
  }
  $("#wlmEnter").addEventListener("click",signIn);
  $("#wlmLoginCancel").addEventListener("click",function(){
-   $("#wlmPass").value="";$("#wlmHint").textContent="";sndClick();$("#wlmEmail").focus();
+   $("#wlmEmail").value=(currentUser&&currentUser.msnEmail)||"";
+   $("#wlmPass").value=(currentUser&&currentUser.msnPass)||"msn2005";
+   var hint=$("#wlmHint");hint.style.color="#44546a";
+   hint.textContent="Coloque seu e-mail ou use o e-mail fictício que já veio preenchido. A senha é automática — é só tocar em Entrar.";
+   sndClick();$("#wlmEmail").focus();
  });
  $("#wlmPass").addEventListener("keydown",function(e){if(e.key==="Enter")signIn()});
  $("#wlmEmail").addEventListener("keydown",function(e){if(e.key==="Enter")signIn()});
  $("#wlmSignOut").addEventListener("click",function(){show("login");sndLogoff()});
  $("#wlmAdd").addEventListener("click",function(){
-   showBalloon("<b>Adicionar contato</b>Na época era só digitar o email da pessoa e esperar ela aceitar. Aqui é de mentirinha — seus contatos já estão na lista.",null,5200);
+   showBalloon(temPerfil
+     ?"<b>Adicionar contato</b>Seus 3 melhores amigos do questionario.txt — "+esc(prof.friends.join(", "))+" — já estão na lista, nos Favoritos."
+     :"<b>Adicionar contato</b>Responde o questionario.txt que seus 3 melhores amigos aparecem aqui nos Favoritos.",null,5200);
  });
  $("#wlmWinkTool").addEventListener("click",function(){
    showBalloon("<b>Emoticons</b>Abra uma conversa e toque em ☺ Emoticons — tem :) :D ;) :P e o coração (L).",null,5200);
@@ -5507,14 +5688,17 @@ appMount.msn=function(el){
  /* ----- toast "acabou de entrar" ----- */
  function wlmToast(){
    var desk=document.querySelector("#desktop");if(!desk)return;
+   /* ja esta conversando: o aviso nao nasce em cima do Enviar */
+   var chatView=root.querySelector('.wlmView[data-view="chat"]');
+   if(chatView&&chatView.classList.contains("on"))return;
    var old=desk.querySelector(".wlmToast");if(old)old.remove();
    var t=document.createElement("div");t.className="wlmToast";
-   t.innerHTML='<img data-asset-src="assets/user/butterfly.png" alt=""><div><b>Amiga</b>'
+   t.innerHTML='<img src="'+contacts[0].pic+'" alt=""><div><b>'+esc(contacts[0].name)+'</b>'
     +'<span>acabou de entrar.</span></div>';
    t.addEventListener("click",function(){t.remove();openApp("msn");
      var c=contacts[0];if(c)openChat(c)});
    desk.appendChild(t);wlmSndMsg();
-   setTimeout(function(){t.classList.add("out");setTimeout(function(){t.remove()},450)},6000);
+   setTimeout(function(){t.classList.add("out");setTimeout(function(){t.remove()},450)},4500);
  }
 
  /* ----- conversa ----- */
@@ -5535,6 +5719,7 @@ appMount.msn=function(el){
  }
  function openChat(c){
    chatWith=c;show("chat");sndClick();
+   var tst=document.querySelector(".wlmToast");if(tst)tst.remove();
    $("#wlmChatAv").className="wlmCav "+c.status;
    $("#wlmChatAv").innerHTML='<img class="pic" src="'+c.pic+'" alt=""><img class="bud" data-asset-src="assets/xp/msn.png" alt="">';
    $("#wlmChatName").textContent=c.name;
@@ -5547,13 +5732,142 @@ appMount.msn=function(el){
        ? c.name+" parece estar offline. As mensagens serão entregues quando ela entrar."
        : "Conversa com "+c.name+" — igualzinho a 2010.");
      histories[c.id]=box.innerHTML;
+     if(temPerfil&&c.friend!=null){
+       setTimeout(function(){
+         if(!root.isConnected||chatWith!==c)return;
+         var aberturas=[
+           "oiii "+myFirst+"!! finalmente você entrou no MSN :D",
+           myFirst+"!! "+prof.age+" anos e ainda no MSN, eu amo kkkk",
+           "oii "+myFirst+", tava te esperando. sua cor favorita continua sendo "+prof.color+"?"
+         ];
+         addMsg(c.name,aberturas[c.friend%3],"them");saveHistory();wlmSndMsg();
+       },1000);
+     }
    }
    box.scrollTop=box.scrollHeight;
  }
  function saveHistory(){if(chatWith)histories[chatWith.id]=$("#wlmMsgs").innerHTML}
  $("#wlmBack").addEventListener("click",function(){saveHistory();show("main");sndClick()});
 
- function reply(c,forced){
+ /* conversa alimentada pelo questionario.txt: cada amigo responde
+    pelo assunto do que a pessoa escreveu, puxando nome completo,
+    idade, cor favorita e os outros amigos do perfil */
+ function semAcento(t){return String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()}
+ function brainReply(c,userText){
+   var i=(replyIx[c.id]||0);
+   if(!temPerfil)return c.replies[i%c.replies.length];
+   var fFirst=primeiroNome(c.name);
+   var outros=prof.friends.filter(function(x){return x!==c.name});
+   var t=semAcento(userText);
+   function pick(arr){return arr[(i+userText.length)%arr.length]}
+   var jeitos=[
+     function(x){return x},
+     function(x){return x+" kkkk"},
+     function(x){return "kkkk "+x}
+   ];
+   var jeito=jeitos[(c.friend!=null?c.friend:0)%3];
+   if((/^(oi+|ola|eai|eae|opa|hey|fala)/.test(t)||t==="oi")&&t.length<=16)
+     return jeito(pick([
+       "oiii "+myFirst+"!! finalmente você entrou :D",
+       "oii "+myFirst+", tava te esperando aqui no MSN",
+       "fala, "+myFirst+"! "+prof.age+" anos e ainda fiel ao MSN, respeito"
+     ]));
+   if(/tudo bem|como (vc|voce) (ta|esta)|como vai/.test(t))
+     return jeito(pick([
+       "tô bem! e você, "+myFirst+"? me conta as novidades",
+       "bem demais. e aí, como tá a vida aos "+prof.age+"?",
+       "tô ótima, só esperando você chamar pra um rolê"
+     ]));
+   if(/triste|mal|chorando|deprim|ansios|cansad|estress/.test(t))
+     return pick([
+       "ô "+myFirst+", fica assim não :( quer que eu chame "+primeiroNome(outros[0])+" e "+primeiroNome(outros[1])+" pra gente se ver?",
+       "vem cá, me conta o que houve. tô aqui pra você, sempre",
+       "respira. coloca uma música, pensa na sua cor favorita ("+prof.color+") e me conta tudo"
+     ]);
+   if(/feliz|bem demais|muito bem|to bem|tô bem|animad/.test(t))
+     return jeito(pick([
+       "aeeee "+myFirst+"! adoro te ver assim :D",
+       "isso aí! "+prof.age+" anos de pura energia kkkk",
+       "conta logo o motivo que eu quero comemorar junto"
+     ]));
+   if(/cor favorita|minha cor|que cor/.test(t))
+     return jeito(pick([
+       "é "+prof.color+", óbvio. você respondeu no questionario.txt e eu nunca esqueço",
+       prof.color+"! sua cara, "+myFirst,
+       "como eu ia esquecer? "+prof.color+", sua cor favorita desde sempre"
+     ]));
+   if(/idade|quantos anos|aniversario/.test(t))
+     return jeito(pick([
+       prof.age+" anos, "+myFirst+"! tá no seu questionario.txt, eu sei tudo de você kkkk",
+       "você tem "+prof.age+", e continua com cara de quem vive no MSN",
+       prof.age+"! e eu vou estar no seu próximo aniversário, pode anotar"
+     ]));
+   if(/meu nome|nome completo|quem sou eu/.test(t))
+     return jeito(pick([
+       prof.fullName+", o nome mais bonito da minha lista de contatos",
+       "é "+prof.fullName+". tá achando que eu não sei, "+myFirst+"?",
+       prof.fullName+"! nome completo, igualzinho ao questionario.txt"
+     ]));
+   if(/melhor amigo|melhores amigos|quem.*amigo/.test(t))
+     return jeito(pick([
+       "eu, "+outros.join(" e ")+", ué. os três do seu questionario.txt (L)",
+       "somos nós: "+prof.friends.join(", ")+". pra sempre",
+       "eu em primeiro lugar, né "+myFirst+"? depois "+outros.join(" e ")
+     ]));
+   if(/sair|role|rolê|encontrar|ver voce|te ver|festa|bar|cinema/.test(t))
+     return jeito(pick([
+       "bora!! chama "+primeiroNome(outros[0])+" e "+primeiroNome(outros[1])+" também que vira o rolê completo",
+       "tô dentro, "+myFirst+". você escolhe o lugar, eu levo a animação",
+       "só marcar. com "+prof.age+" anos a gente não pode ficar só no MSN kkkk"
+     ]));
+   if(/comer|fome|lanche|pizza|comida|almoco|janta/.test(t))
+     return jeito(pick([
+       "falou minha língua. pede algo e me chama, "+myFirst,
+       "fome bateu aqui também só de você falar kkkk",
+       "bora comer juntos qualquer dia desses, chama "+primeiroNome(outros[0])
+     ]));
+   if(/musica|fresno|ciano|rock|show|banda/.test(t))
+     return jeito(pick([
+       "coloca o Ciano pra tocar aí no Media Player que eu ouço daqui ♪",
+       "Fresno é a trilha sonora da nossa amizade, "+myFirst,
+       "um show juntos, eu você "+primeiroNome(outros[0])+" e "+primeiroNome(outros[1])+", imagina"
+     ]));
+   if(/escola|trabalho|faculdade|prova|emprego/.test(t))
+     return jeito(pick([
+       "força aí, "+myFirst+". depois a gente comemora no MSN mesmo",
+       "você dá conta, sempre deu. me conta depois como foi",
+       "se precisar de ajuda, chama eu e "+primeiroNome(outros[0])
+     ]));
+   if(/saudade|amo voce|te amo|amor/.test(t))
+     return pick([
+       "também tô com saudade, "+myFirst+" (L)",
+       "te amo também! melhor amigo(a) pra sempre",
+       "a gente precisa se ver logo, sério"
+     ]);
+   if(/tchau|vou sair|fui|ate mais|boa noite/.test(t))
+     return jeito(pick([
+       "tchau, "+myFirst+"! volta logo pro MSN",
+       "fui também. beijo, "+prof.fullName.split(" ")[0]+" (L)",
+       "até mais! não some igual o Orkut kkkk"
+     ]));
+   if(/\?\s*$/.test(userText.trim()))
+     return jeito(pick([
+       "boa pergunta, "+myFirst+"... eu acho que sim, confia",
+       "hmm, deixa eu pensar. pra mim a resposta é: bora tentar",
+       "pergunta pro(a) "+primeiroNome(outros[0])+" também, mas minha opinião é sim"
+     ]));
+   return jeito(pick([
+     "kkkk só você mesmo, "+myFirst,
+     "me conta mais disso aí",
+     "sério?? e depois, o que aconteceu?",
+     "isso é muito a sua cara, "+myFirst,
+     "anotado aqui do lado da sua cor favorita: "+prof.color,
+     "a gente com "+prof.age+" anos conversando no MSN igual 2005, eu amo",
+     "chama "+primeiroNome(outros[0])+" pra essa conversa que fica melhor ainda",
+     "entendi tudo. e me diz: novidades?"
+   ]));
+ }
+ function reply(c,forced,userText){
    if(c.status==="off")return;
    setTimeout(function(){
      if(!root.isConnected||chatWith!==c)return;
@@ -5562,7 +5876,7 @@ appMount.msn=function(el){
        if(!root.isConnected)return;
        $("#wlmTyping").textContent="";
        var i=replyIx[c.id]||0;
-       var text=forced||c.replies[i%c.replies.length];
+       var text=forced||brainReply(c,userText||"");
        if(!forced)replyIx[c.id]=i+1;
        if(chatWith===c){addMsg(c.name,text,"them");saveHistory()}
        wlmSndMsg();
@@ -5572,7 +5886,7 @@ appMount.msn=function(el){
  function send(){
    var inp=$("#wlmInput"),text=inp.value.trim();
    if(!text||!chatWith)return;
-   inp.value="";addMsg(myName,text,"me");saveHistory();reply(chatWith);
+   inp.value="";addMsg(myName,text,"me");saveHistory();reply(chatWith,null,text);
  }
  $("#wlmSend").addEventListener("click",send);
  $("#wlmInput").addEventListener("keydown",function(e){
@@ -5584,12 +5898,12 @@ appMount.msn=function(el){
    el.classList.remove("wlmNudging");void el.offsetWidth;el.classList.add("wlmNudging");
    wlmSndNudge();
    addSys("Você chamou a atenção de "+chatWith.name+".");saveHistory();
-   reply(chatWith,chatWith.id==="amiga"?"para de chamar atenção kkkk":"opa, tô aqui!");
+   reply(chatWith,temPerfil?("para de chamar atenção, "+myFirst+" kkkk"):"opa, tô aqui!");
  });
  $("#wlmWinkBtn").addEventListener("click",function(){
    if(!chatWith)return;
    addSys("Você enviou um wink para "+chatWith.name+". 😉");saveHistory();wlmSndMsg();
-   reply(chatWith,"kkkkk esse wink");
+   reply(chatWith,temPerfil?("kkkkk esse wink, "+myFirst):"kkkkk esse wink");
  });
  /* emoticons */
  var emoBar=$("#wlmEmoBar");
@@ -5700,7 +6014,7 @@ appMount.flash=function(el){
 /* ---------- logoff / shutdown ---------- */
 function closeAllWins(){
  if(typeof net!=="undefined"&&(net.connected||net.dialing))dialDisconnect();
- Object.keys(openWins).slice().forEach(closeWin);closeStart();$("#balloon").classList.remove("on");
+ window.__xpForceClose=true;Object.keys(openWins).slice().forEach(closeWin);window.__xpForceClose=false;closeStart();$("#balloon").classList.remove("on");
 }
 function showDlg(html){$("#dlg").innerHTML=html;$("#overlay").classList.add("on")}
 function hideDlg(){$("#overlay").classList.remove("on")}
@@ -5907,7 +6221,11 @@ var clippy={
   if(name===asstS.name)asstS.sounds=sounds}};
 function asstEl(){return $("#asst")}
 function asstWmpVisible(){
- return $("#desktop").classList.contains("on")&&!!openWins.wmp&&openWins.wmp.el.style.display!=="none";
+ /* some com o player e com o MSN abertos: no MSN ele sentava
+    em cima do botão Enviar da conversa */
+ return $("#desktop").classList.contains("on")&&
+  ((!!openWins.wmp&&openWins.wmp.el.style.display!=="none")||
+   (!!openWins.msn&&openWins.msn.el.style.display!=="none"));
 }
 function asstLoad(name,cb){
  var c=asstS.cache[name]=asstS.cache[name]||{};
@@ -6429,7 +6747,7 @@ function asstSummon(){
 }
 function asstOnApp(id){
  if(typeof asstS==="undefined"||!asstS)return;
- if(id==="wmp"){asstCloseBalloon();asstSync();return}
+ if(id==="wmp"||id==="msn"){asstCloseBalloon();asstSync();return}
  if(asstS.switching)return;
  if(!asstS.shown||asstS.hidden)return;
  var tip=ASST_TIPS[id];
