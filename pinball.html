@@ -1,0 +1,93 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Pinball 3D para Windows — Space Cadet</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Tahoma,Verdana,sans-serif}
+#wrap{display:flex;flex-direction:column;height:100%}
+#stage{flex:1;display:flex;align-items:center;justify-content:center;background:#000;min-height:0}
+canvas{max-width:100%;max-height:100%;display:block;touch-action:none}
+#status{color:#fff;text-align:center;padding:20px;font-size:14px;line-height:1.5}
+#touch{display:flex;gap:8px;padding:8px;background:#111}
+#touch button{flex:1;min-height:64px;font:inherit;font-size:17px;font-weight:bold;color:#fff;background:linear-gradient(180deg,#3f8cf3,#245edb);border:2px solid #9cc0e9;border-radius:10px;touch-action:none;user-select:none;-webkit-user-select:none}
+#touch button:active{background:linear-gradient(180deg,#f99737,#d96a1e)}
+#touch .small{flex:.7;font-size:14px}
+</style></head><body>
+<div id="wrap">
+ <div id="stage"><div id="status">Carregando o Pinball…</div>
+ <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()" style="display:none"></canvas></div>
+ <div id="touch">
+  <button id="btnNew" class="small" type="button">Novo jogo</button>
+  <button id="btnLeft" type="button">◀ Flipper</button>
+  <button id="btnLaunch" type="button">Segura e solta ●</button>
+  <button id="btnRight" type="button">Flipper ▶</button>
+ </div>
+</div>
+<script src="pinball-wasm1.js"></script>
+<script src="pinball-wasm2.js"></script>
+<script src="pinball-mesa.js"></script>
+<script>
+/* Motor: SpaceCadetPinball, descompilacao aberta do pinball.exe do XP
+   (k4zmu2a, port web alula, licenca MIT). Mesa e sons: Open Cadet (CC0).
+   Tudo embutido nestes arquivos: roda offline, sem buscar nada fora. */
+function b64bytes(b64){
+ var bin=atob(b64),out=new Uint8Array(bin.length);
+ for(var i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);
+ return out;
+}
+function gunzip(bytes){
+ var ds=new DecompressionStream("gzip");
+ var stream=new Blob([bytes]).stream().pipeThrough(ds);
+ return new Response(stream).arrayBuffer();
+}
+var statusEl=document.getElementById("status");
+Promise.all([
+ gunzip(b64bytes(window.__PBW.join(""))),
+ gunzip(b64bytes(window.__PBD))
+]).then(function(parts){
+ window.Module={
+  canvas:document.getElementById("canvas"),
+  wasmBinary:new Uint8Array(parts[0]),
+  getPreloadedPackage:function(){return parts[1]},
+  locateFile:function(path){return path},
+  setStatus:function(t){
+    if(!t||/^Running/.test(t)){statusEl.style.display="none";Module.canvas.style.display="block";return}
+    statusEl.textContent="Carregando o Pinball…";
+  },
+  print:function(){},printErr:function(){}
+ };
+ var s=document.createElement("script");
+ s.src="pinball-motor.js";
+ document.body.appendChild(s);
+}).catch(function(e){
+ statusEl.textContent="Não consegui carregar o Pinball neste navegador. Atualiza o Safari e tenta de novo.";
+});
+function sendKey(type,k,code,keyCode){
+ var e=new KeyboardEvent(type,{key:k,code:code,bubbles:true,cancelable:true});
+ Object.defineProperty(e,"keyCode",{value:keyCode});
+ Object.defineProperty(e,"which",{value:keyCode});
+ document.dispatchEvent(e);window.dispatchEvent(e);
+ var c=document.getElementById("canvas");if(c)c.dispatchEvent(e);
+}
+function bindHold(id,k,code,keyCode){
+ var b=document.getElementById(id);
+ function down(e){e.preventDefault();document.getElementById("canvas").focus();sendKey("keydown",k,code,keyCode)}
+ function up(e){e.preventDefault();sendKey("keyup",k,code,keyCode)}
+ b.addEventListener("pointerdown",down);
+ b.addEventListener("pointerup",up);
+ b.addEventListener("pointercancel",up);
+ b.addEventListener("pointerleave",up);
+}
+bindHold("btnLeft","z","KeyZ",90);
+bindHold("btnRight","/","Slash",191);
+bindHold("btnLaunch"," ","Space",32);
+document.getElementById("btnNew").addEventListener("click",function(){
+ document.getElementById("canvas").focus();
+ sendKey("keydown","F2","F2",113);
+ setTimeout(function(){sendKey("keyup","F2","F2",113)},150);
+});
+document.getElementById("stage").addEventListener("pointerdown",function(){
+ document.getElementById("canvas").focus();
+});
+</script>
+</body></html>
