@@ -103,6 +103,16 @@ button{font-family:inherit;cursor:pointer}
 .questTxt input:focus{background:#fff8d6;border-bottom-color:#245edb}
 .questFoot{padding:12px;background:#ece9d8;border-top:1px solid #aca899;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .questErr{color:#c00;font-size:13px;font-weight:bold;flex:1;min-width:160px;line-height:1.4}
+.qProg{color:#245edb;font-weight:bold;margin:10px 0 2px}
+.qDone{color:#555;font-size:13px;line-height:1.7;margin:6px 0 2px}
+.qDone b{color:#0b3d91;font-weight:normal}
+.qLabelBig{display:block;margin-top:14px;font-size:19px;font-weight:bold;color:#123}
+#qInput{display:block;width:100%;margin-top:8px;padding:14px 12px;font:inherit;font-size:19px;color:#0b3d91;background:#fffef2;border:2px solid #7f9db9;border-radius:6px;outline:none}
+#qInput:focus{background:#fff8d6;border-color:#245edb}
+.qHint{color:#666;font-size:13px;margin-top:8px;line-height:1.45}
+.qChips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.qChips button{font:inherit;font-size:15px;padding:10px 16px;min-height:44px;border:1px solid #003c74;border-radius:20px;background:linear-gradient(180deg,#fdfdfd,#ece9d8)}
+.questFoot .xpBtn{min-height:50px;font-size:16px;padding:10px 22px}
 .presetRow{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .preset{flex:0 0 46px;width:46px;height:46px;border-radius:4px;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.35);padding:0;overflow:hidden;background:#fff}
 .preset img{width:100%;height:100%;object-fit:cover;display:block}
@@ -1808,10 +1818,7 @@ function aplicarUsuarioNoSistema(){
 function jogarQuestionario(){
  if(!currentUser||perfilCompleto(currentUser))return;
  openApp("quest");
- setTimeout(function(){
-   if(typeof asstSpeak==="function"&&typeof asstS!=="undefined"&&asstS.visible)
-     asstSpeak("Oi, "+primeiroNome(currentUser.name)+"! Joguei um questionario.txt na sua tela. Responde tudinho e toca em Enviar — é com ele que eu monto seu MSN com seus 3 melhores amigos.",null,"tip");
- },3400);
+ /* sem balão por cima do formulário: a explicação está no TXT */
 }
 var pendingPhoto=null,pendingPreset=0,photoImg=null;
 var trashItems=[{name:"rascunho-antigo.txt",icon:"txt"},{name:"foto-borrada.jpg",icon:"jpg"}];
@@ -2264,7 +2271,7 @@ function openApp(id,arg){
  if(id==="youtube"){W=Math.min(680,window.innerWidth-10);H=Math.min(760,window.innerHeight-52)}
  if(id==="spotify"){W=Math.min(560,window.innerWidth-10);H=Math.min(760,window.innerHeight-52)}
  if(id==="msn"){W=Math.min(408,window.innerWidth-8);H=Math.min(760,window.innerHeight-48)}
- if(id==="quest"){W=Math.min(540,window.innerWidth-10);H=Math.min(680,window.innerHeight-52)}
+ if(id==="quest"){W=Math.min(540,window.innerWidth-10);H=Math.min(600,window.innerHeight-52)}
  if(id==="limewire"){W=Math.min(big?760:640,window.innerWidth-10);H=Math.min(big?640:780,window.innerHeight-52)}
  if(id==="flash"){W=Math.min(big?940:680,window.innerWidth-10);H=Math.min(big?820:760,window.innerHeight-52)}
  if(id==="ie"){W=Math.min(big?1020:760,window.innerWidth-8);H=Math.min(big?860:820,window.innerHeight-48)}
@@ -2667,20 +2674,18 @@ function appBody(id,arg){
      +'<input type="file" class="mpFile" accept="image/*" hidden>'
      +'<input type="color" class="mpColorIn" hidden>'
      +'<div class="mpDlg" hidden></div></div>';
-  case "quest":{
-    var pfq=perfilDe(currentUser)||{},frq=pfq.friends||["","",""];
+  case "quest":
     return '<div class="questWrap"><div class="menubar"><span>Arquivo</span><span>Editar</span><span>Formatar</span><span>Exibir</span><span>Ajuda</span></div>'
      +'<div class="questTxt"><div class="qTit">questionario.txt</div>'
-     +'<div class="qIntro">QUESTIONÁRIO DO ASSISTENTE<br>Responda tudo e toque em <b>Enviar questionário</b> — é com isso que o computador vira seu e o MSN ganha vida, com seus 3 melhores amigos conversando com você.</div>'
-     +'<label>Nome completo:<input id="qFull" type="text" maxlength="60" autocomplete="name" placeholder="seu nome completo" value="'+esc(pfq.fullName||"")+'"></label>'
-     +'<label>Cor favorita:<input id="qColor" type="text" maxlength="30" placeholder="sua cor favorita" value="'+esc(pfq.color||"")+'"></label>'
-     +'<label>Idade:<input id="qAge" type="text" inputmode="numeric" maxlength="3" placeholder="sua idade" value="'+esc(pfq.age||"")+'"></label>'
-     +'<label>Melhor amigo(a) 1:<input id="qF1" type="text" maxlength="40" placeholder="nome do(a) melhor amigo(a)" value="'+esc(frq[0]||"")+'"></label>'
-     +'<label>Melhor amigo(a) 2:<input id="qF2" type="text" maxlength="40" placeholder="nome do(a) segundo(a) melhor amigo(a)" value="'+esc(frq[1]||"")+'"></label>'
-     +'<label>Melhor amigo(a) 3:<input id="qF3" type="text" maxlength="40" placeholder="nome do(a) terceiro(a) melhor amigo(a)" value="'+esc(frq[2]||"")+'"></label>'
-     +'</div><div class="questFoot"><span class="questErr" id="qErr" role="alert"></span>'
-     +'<button class="xpBtn primary" id="qSend" type="button">Enviar questionário \u2192</button></div></div>';
-  }
+     +'<div class="qIntro">QUESTIONÁRIO DO ASSISTENTE<br>Uma pergunta de cada vez, rapidinho — o retorno do teclado também avança. É com isso que o computador vira seu e seus 3 melhores amigos aparecem no MSN.</div>'
+     +'<div class="qProg" id="qProg"></div><div class="qDone" id="qDone"></div>'
+     +'<label class="qLabelBig" id="qLabel" for="qInput"></label>'
+     +'<input id="qInput" type="text" autocomplete="off">'
+     +'<div class="qChips" id="qChips"></div>'
+     +'<div class="qHint" id="qHint"></div></div>'
+     +'<div class="questFoot"><button class="xpBtn" id="qBack" type="button">\u2190 Voltar</button>'
+     +'<span class="questErr" id="qErr" role="alert"></span>'
+     +'<button class="xpBtn primary" id="qNext" type="button">Próxima \u2192</button></div></div>';
   case "note":
     return '<div style="display:flex;flex-direction:column;height:100%"><div class="menubar"><span>Arquivo</span><span>Editar</span><span>Formatar</span><span>Exibir</span><span>Ajuda</span></div>'
      +'<textarea class="notepad" id="noteText" placeholder="Digite aqui...">'+esc(arg||FILES.welcome)+'</textarea></div>';
@@ -5395,42 +5400,94 @@ appMount.users=function(el){
 };
 
 appMount.quest=function(el){
- var ids=["qFull","qColor","qAge","qF1","qF2","qF3"];
- function val(id){return el.querySelector("#"+id).value.trim()}
- function enviar(){
-   var full=val("qFull"),color=val("qColor"),age=val("qAge");
-   var friends=[val("qF1"),val("qF2"),val("qF3")];
-   var err=el.querySelector("#qErr");
-   function falta(msg,id){err.textContent=msg;sndError();el.querySelector("#"+id).focus()}
-   if(full.split(/\s+/).length<2)return falta("Coloca seu nome completo, com sobrenome.","qFull");
-   if(!color)return falta("Falta sua cor favorita.","qColor");
-   if(!/^\d{1,3}$/.test(age)||+age<1||+age>120)return falta("Coloca sua idade, só o número.","qAge");
-   for(var i=0;i<3;i++)if(!friends[i])return falta("Falta o nome do(a) melhor amigo(a) "+(i+1)+".","qF"+(i+1));
-   var norm=friends.map(function(f){return slugNome(f)});
-   if(new Set(norm).size<3)return falta("São 3 melhores amigos diferentes, tá?","qF3");
+ var pf=perfilDe(currentUser)||{},fr=pf.friends||["","",""];
+ var steps=[
+  {key:"full",label:"Qual é o seu nome completo?",ph:"nome e sobrenome",cap:"words",max:60,val:pf.fullName||"",
+   hint:"Do jeitinho que seus amigos te chamam no MSN.",
+   ok:function(v){return v.split(/\s+/).length>=2?"":"Coloca nome e sobrenome, tá?"}},
+  {key:"color",label:"Qual é a sua cor favorita?",ph:"sua cor favorita",cap:"words",max:30,val:pf.color||"",
+   hint:"Pode tocar numa cor aqui embaixo ou escrever a sua.",
+   chips:["azul","rosa","roxo","preto","verde","vermelho","amarelo","branco"],
+   ok:function(v){return v?"":"Falta sua cor favorita."}},
+  {key:"age",label:"Quantos anos você tem?",ph:"sua idade",mode:"numeric",max:3,val:pf.age||"",
+   hint:"Só o número, tipo 27.",
+   ok:function(v){return /^\d{1,3}$/.test(v)&&+v>=1&&+v<=120?"":"Coloca sua idade, só o número."}},
+  {key:"f1",label:"Quem é seu(sua) melhor amigo(a) nº 1?",ph:"nome dele(a)",cap:"words",max:40,val:fr[0]||"",
+   hint:"Ele(a) vai virar contato no seu MSN.",
+   ok:function(v){return v?"":"Falta o nome do(a) melhor amigo(a) 1."}},
+  {key:"f2",label:"E o(a) nº 2?",ph:"nome dele(a)",cap:"words",max:40,val:fr[1]||"",
+   hint:"Segundo(a) melhor amigo(a), também vai pro MSN.",
+   ok:function(v,a){if(!v)return "Falta o nome do(a) melhor amigo(a) 2.";
+     return slugNome(v)===slugNome(a.f1)?"Esse já foi o nº 1 — coloca outro(a).":""}},
+  {key:"f3",label:"E o(a) nº 3?",ph:"nome dele(a)",cap:"words",max:40,val:fr[2]||"",
+   hint:"Última! Depois é só enviar.",
+   ok:function(v,a){if(!v)return "Falta o nome do(a) melhor amigo(a) 3.";
+     return (slugNome(v)===slugNome(a.f1)||slugNome(v)===slugNome(a.f2))?"Esse já entrou — coloca outro(a).":""}}
+ ];
+ var ans={};steps.forEach(function(st){ans[st.key]=st.val});
+ var ix=0;
+ var inp=el.querySelector("#qInput"),err=el.querySelector("#qErr");
+ function render(focus){
+   var st=steps[ix];
+   el.querySelector("#qProg").textContent="Pergunta "+(ix+1)+" de "+steps.length;
+   el.querySelector("#qDone").innerHTML=steps.slice(0,ix).map(function(x){
+     return esc(x.label.replace(/\?$/,""))+": <b>"+esc(ans[x.key])+"</b>"}).join("<br>");
+   el.querySelector("#qLabel").textContent=st.label;
+   inp.value=ans[st.key]||"";inp.placeholder=st.ph;inp.maxLength=st.max;
+   inp.setAttribute("inputmode",st.mode||"text");
+   inp.setAttribute("autocapitalize",st.cap||"sentences");
+   el.querySelector("#qHint").textContent=st.hint||"";
    err.textContent="";
+   el.querySelector("#qBack").style.visibility=ix===0?"hidden":"visible";
+   el.querySelector("#qNext").textContent=ix===steps.length-1?"Enviar questionário \u2713":"Próxima \u2192";
+   var chips=el.querySelector("#qChips");chips.innerHTML="";
+   (st.chips||[]).forEach(function(c){
+     var b=document.createElement("button");b.type="button";b.textContent=c;
+     b.addEventListener("click",function(){inp.value=c;next()});
+     chips.appendChild(b);
+   });
+   if(focus)inp.focus();
+ }
+ function enviar(){
    /* o TXT alimenta o sistema na hora do envio */
-   currentUser.profile={fullName:full,color:color,age:age,friends:friends};
+   currentUser.profile={fullName:ans.full,color:ans.color,age:ans.age,
+     friends:[ans.f1,ans.f2,ans.f3]};
    garantirMsn(currentUser);saveUsers();
    aplicarUsuarioNoSistema();
    sndLogon();
    if(openWins.msn)closeWin("msn");
    closeWin("quest");
+   /* MSN nao abre sozinho: o assistente pergunta */
    setTimeout(function(){
+     var txt="Pronto, "+primeiroNome(ans.full)+"! Guardei seu questionario.txt nos seus Documentos e montei seu MSN: "
+       +ans.f1+", "+ans.f2+" e "+ans.f3+" já estão lá te esperando. Quer abrir agora?";
      if(typeof asstSpeak==="function"&&typeof asstS!=="undefined"&&asstS.visible)
-       asstSpeak("Pronto, "+primeiroNome(full)+"! Guardei seu questionario.txt nos seus Documentos e montei seu MSN: "+friends.join(", ")+" já estão lá te esperando.",null,"tip");
+       asstSpeak(txt,[
+         {label:"Abrir o MSN agora",fn:function(){asstCloseBalloon();openApp("msn")}},
+         {label:"Depois eu abro",fn:function(){asstCloseBalloon()}}
+       ],"menu");
+     else showBalloon("<b>MSN pronto!</b>"+esc(ans.f1)+", "+esc(ans.f2)+" e "+esc(ans.f3)
+       +" estão te esperando no MSN. Toque aqui se quiser abrir agora.",
+       function(){openApp("msn")},9000);
    },500);
-   setTimeout(function(){openApp("msn")},900);
  }
- el.querySelector("#qSend").addEventListener("click",enviar);
- ids.forEach(function(id,i){
-   el.querySelector("#"+id).addEventListener("keydown",function(e){
-     if(e.key!=="Enter")return;
-     e.preventDefault();
-     if(i<ids.length-1)el.querySelector("#"+ids[i+1]).focus();else enviar();
-   });
+ function next(){
+   var st=steps[ix],v=inp.value.trim();
+   var msg=st.ok(v,ans);
+   if(msg){err.textContent=msg;sndError();inp.focus();return}
+   ans[st.key]=v;sndClick();
+   if(ix<steps.length-1){ix++;render(true)}else enviar();
+ }
+ el.querySelector("#qNext").addEventListener("click",next);
+ el.querySelector("#qBack").addEventListener("click",function(){
+   ans[steps[ix].key]=inp.value.trim();
+   if(ix>0){ix--;render(true)}
  });
- setTimeout(function(){var f=el.querySelector("#qFull");if(f&&!f.value)f.focus()},350);
+ inp.addEventListener("keydown",function(e){
+   if(e.key==="Enter"){e.preventDefault();next()}
+ });
+ render(false);
+ setTimeout(function(){inp.focus()},400);
 };
 
 /* ---------- Windows Live Messenger 2010 (recriação) ----------
@@ -6422,7 +6479,7 @@ function asstSpeak(text,opts,mode){
    box.appendChild(b);
   });
  }else box.className="";
- [["Perguntar",asstAsk],["Trocar de assistente",asstChooser],["Ocultar",asstHide],["Fechar",asstCloseBalloon]].forEach(function(f){
+ [["Perguntar",asstAsk],["Trocar de assistente",asstChooser],["Fechar assistente",asstHide]].forEach(function(f){
   var b=document.createElement("button");b.type="button";b.textContent=f[0];
   b.addEventListener("click",function(){asstS.unlocked=true;f[1]()});
   foot.appendChild(b);
@@ -6489,7 +6546,8 @@ function asstMenu(){
   {label:"Jogar Campo Minado",fn:function(){asstCloseBalloon();asstS.lastSpeak=0;openApp("mine")}},
   {label:"Conectar na internet discada (iG)",fn:function(){asstCloseBalloon();asstS.lastSpeak=0;openApp("dialer")}},
   {label:"Abrir o Windows Live Messenger",fn:function(){asstCloseBalloon();asstS.lastSpeak=0;openApp("msn")}},
-  {label:"Ajuda e Suporte",fn:function(){asstCloseBalloon();asstS.lastSpeak=0;openApp("help")}}
+  {label:"Ajuda e Suporte",fn:function(){asstCloseBalloon();asstS.lastSpeak=0;openApp("help")}},
+  {label:"Fechar assistente",fn:asstHide}
  ],"menu");
 }
 /* ---------- aba de perguntas: respostas genéricas bobinhas ---------- */
@@ -6515,6 +6573,13 @@ function asstAsk(){
 }
 function asstAnswer(q){
  q=String(q||"").trim();
+ /* pediu pra fechar, fecha de verdade */
+ var qn=q.toLowerCase();if(qn.normalize)qn=qn.normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+ if(/(fecha|fechar|oculta|ocultar|some|sumir|desaparece|vai embora|cala a boca)/.test(qn)){
+   asstSpeak("Tá bom, tô indo! Se precisar de mim, me chama pelo menu Iniciar.",null,"tip");
+   setTimeout(asstHide,1100);
+   return;
+ }
  if(!q){
   asstSpeak("Você não perguntou nada! Capricha aí: pergunta qualquer bobagem que eu respondo.",
    [{label:"Tentar de novo",fn:asstAsk}],"menu");
@@ -6695,17 +6760,17 @@ function asstSwitch(name){
  setTimeout(proceed,1500);
 }
 function asstHide(){
- if(asstS.switching)return;
  asstCloseBalloon();
  asstS.hidden=true;asstS.hiding=true;asstSave();
  var g=++asstS.gen;
+ if(asstS.switching){asstS.switching=false;asstS.shown=false;asstS.hiding=false;asstSync();return}
  asstPlay(["Hide","HideQuick","GoodBye","Goodbye"],function(){
   if(g!==asstS.gen)return;
   asstS.shown=false;asstS.hiding=false;asstSync();
  });
- /* se a animação de saída não rodar (oculto), some mesmo assim */
+ /* se a animação de saída não rodar, some mesmo assim, rapidinho */
  setTimeout(function(){if(g===asstS.gen&&asstS.hidden&&asstS.hiding){
-  asstS.shown=false;asstS.hiding=false;asstSync()}},2600);
+  asstS.shown=false;asstS.hiding=false;asstSync()}},1400);
 }
 function asstShowThen(greet){
  asstS.gen++;
