@@ -1898,14 +1898,32 @@ async function runXpBoot(){
  stopBootSound(3.86);
  await sleep(3600);
 }
+var appH=0,appW=0;
 function fitHeight(){
- var h=(window.visualViewport&&window.visualViewport.height)||window.innerHeight;
- document.documentElement.style.setProperty("--app-h",h+"px");
+ var vv=window.visualViewport;
+ var h=Math.max((vv&&vv.height)||0,window.innerHeight||0);
+ var w=window.innerWidth;
+ if(w!==appW){appW=w;appH=0} /* girou a tela: recalcula */
+ /* teclado aberto encolhe o visualViewport: o XP NAO encolhe junto,
+    senao a barra do Iniciar sobe pro meio da tela. A barra fica
+    la embaixo, atras do teclado, e volta a aparecer ao fechar. */
+ var digitando=document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+ if(!digitando||h>appH)appH=h;
+ document.documentElement.style.setProperty("--app-h",appH+"px");
 }
 fitHeight();
 window.addEventListener("resize",fitHeight);
-window.addEventListener("orientationchange",function(){setTimeout(fitHeight,80);setTimeout(fitHeight,400)});
+window.addEventListener("orientationchange",function(){appW=0;setTimeout(fitHeight,80);setTimeout(fitHeight,400)});
 if(window.visualViewport)window.visualViewport.addEventListener("resize",fitHeight);
+/* fechou o teclado: desfaz a rolagem que o iOS fez e recoloca tudo no lugar */
+document.addEventListener("focusout",function(){
+ setTimeout(function(){
+   var a=document.activeElement;
+   if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;
+   if(window.scrollY)window.scrollTo(0,0);
+   fitHeight();
+ },60);
+});
 function tryFullscreen(){
  try{
    var el=document.documentElement;
